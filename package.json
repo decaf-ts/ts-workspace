@@ -93,21 +93,21 @@
   "homepage": "https://github.com/decaf-ts/ts-workspace#readme",
   "devDependencies": {
     "@decaf-ts/for-testing": "^1.3.7",
-    "@decaf-ts/utils": "^2.0.6"
+    "@decaf-ts/utils": "^2.3.0"
   },
   "overrides": {
     "open": "^11.0.0",
-    "glob": "^14.0.4",
-    "minimatch": "^11.0.5",
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.10",
     "eslint": {
-      "minimatch": "^11.0.5"
+      "minimatch": "^11.0.10"
     },
     "dpdm": {
-      "glob": "^14.0.4",
-      "minimatch": "^11.0.5"
+      "glob": "^14.0.7",
+      "minimatch": "^11.0.10"
     },
     "typescript-eslint": {
-      "minimatch": "^11.0.5"
+      "minimatch": "^11.0.10"
     }
   }
 }
