@@ -1,14 +1,14 @@
 ## **_Initial Setup_**
 
-#### if you use GitHub
+#### If you use GitHub
 
-create a new project using this one as a template.
+create a new project using this one as a template (`decaf-ts/ts-workspace`).
 
 clone it `git clone <project>` and navigate to the root folder `cd <project>`
 
 enroll your access token once via `decaf utils credentials setup` (stored in the OS keychain with env-var fallback - never inside the repository).
 
-run `npm run set-git-auth` to register the OS-native git credential helper (`decaf utils credentials git-helper`)
+run `npm run set-git-auth` to register the OS-native git credential helper (`decaf utils credentials git-helper`).
 
 #### If your project has private dependencies or publishes to private npm registries, create an `.npmrc` containing:
 
@@ -22,48 +22,55 @@ run `npm run set-git-auth` to register the OS-native git credential helper (`dec
 
 Changing:
 
-- <ADDRESS> to `gitlab` or `github` (or other);
-- <DOMAIN> to your domain if any (if you are using plain gitlab or GitHub, remove "<DOMAIN>" and the extra dot);
-- <GROUP_ID> to your project's group id (if any). otherwise remove this line
-- <PROJECT_ID> to your project's id
+- `<ADDRESS>` to `gitlab` or `github` (or other);
+- `<DOMAIN>` to your domain if any (if you are using plain gitlab or GitHub, remove `<DOMAIN>` and the extra dot);
+- `<GROUP_ID>` to your project's group id (if any). otherwise remove this line
+- `<PROJECT_ID>` to your project's id
 
 ### Installation
 
-Run `npm install` (or `npm run do-install` if you have private dependencies - it resolves the npm token via `decaf utils credentials`) to install the dependencies:
+Run `npm install` (or `npm run do-install` if you have private dependencies - it sets `NPM_TOKEN` from `.npmtoken` and runs `npm install`):
 
-If this is the first time you are running this command, it will also (according to your choices:
-
-- update this repository's dependencies to their latest version;
-- creates the various token files which you can leave empty unless you have private dependencies or publish to private registries
-- delete the `postinstall` script from `package.json`;
-- try to commit the updated `package.json` and deleted files (having ssh access helps here);
+Install with Node.js `>=20` and npm `>=10` (declared in `package.json`). For a brand-new repo created from the template, `npm run on-first-run` runs `npx update-scripts --boot` to pull the latest template tooling. Review the diff it produces.
 
 ### Scripts
 
-The repository exposes the following npm scripts:
+`package.json` is the source of truth for the runnable scripts; `AGENTS.md` documents every one. The main entry points:
 
 #### Setup and Maintenance
 
-- `do-install` – resolves the npm token via `decaf utils credentials` into the `NPM_TOKEN` environment variable and runs `npm install`, which is handy when private registries require an auth token.
-- `update-dependencies` – upgrades all dependencies that start with `@decaf-ts/` to their latest version.
-- `update-scripts` – downloads the latest GitHub workflows, configs, and templates from the [ts-workspace](https://github.com/decaf-ts/ts-workspace) template repository.
-- `sync-codex` – copies the prompts under `./.codex/prompts` into `~/.codex/prompts` so Codex CLI can reuse them.
-- `on-first-run` – bootstraps the project by calling `update-scripts` with the `--boot` flag.
-- `set-git-auth` – registers the OS-native git credential helper via `decaf utils credentials git-helper`; run this once per repository.
+- `do-install` – `NPM_TOKEN=$(cat .npmtoken) npm install`; use when private registries need the token from `.npmtoken`.
+- `update-dependencies` – updates installed `@decaf-ts/*` packages to their latest versions only.
+- `update-scripts` – downloads the latest GitHub workflows, configs, and templates from the `ts-workspace` template repository (`npx update-scripts`).
+- `on-first-run` – bootstraps a new repository from the template via `npx update-scripts --boot`.
+- `set-git-auth` – registers the OS-native git credential helper via `decaf utils credentials git-helper`; run once per repository.
 - `flash-forward` – bumps every dependency to the latest version via `npm-check-updates` and re-installs.
-- `reset` – restores the repository to the state of the default branch (wipes the working tree and re-installs dependencies); use with care.
+- `reset` – restores the repository to the default branch (wipes the working tree and re-installs); use with care.
+- `release` – runs `tag-release` from `@decaf-ts/utils` (branch check, release preparation, version bump, commit, tag push, optional publish). Release message suffixes select the bump: `-bug`/`-fix` patch, `-breaking` major, `-prerelease` prerelease, otherwise minor.
 
 #### Build and Quality
 
-- `build` – runs `npx build-scripts --dev` to produce development builds in `lib` and `dist`.
-- `build:prod` – runs `npx build-scripts --prod` to generate optimized production builds.
-- `lint` – executes ESLint across the repository.
+- `build` – runs `build-scripts --dev` to type-check and emit development builds in `lib` and `dist`.
+- `build:prod` – runs `build-scripts --prod` to generate optimized production bundles and typings.
+- `lint` – executes ESLint (`eslint.config.js`) across the repository.
 - `lint-fix` – runs ESLint with `--fix` to automatically resolve issues when possible.
-- `prepare-pr` – runs documentation, test, readme refresh, linting, production build, and coverage ahead of opening a pull request.
+- `prepare-pr` – `lint-fix && build:prod && coverage && docs`; run before opening a pull request.
+- `prepare-release` – `lint-fix && build:prod && coverage && test:dist && docs`; run before a manual release.
+
+#### Tests and Coverage
+
+- `test` – alias for `test:all`.
+- `test:unit` – Jest scoped to `tests/unit` (`--passWithNoTests --detectOpenHandles`).
+- `test:integration` – Jest scoped to `tests/integration`.
+- `test:all` – every Jest suite under `tests`.
+- `test:dist` – runs `test:all` twice, once with `TEST_TARGET=lib` and once with `TEST_TARGET=dist` (build first).
+- `test:circular` – checks for circular dependencies with `dpdm` from `src/index.ts`.
+- `coverage` – removes prior coverage data, runs `test:all --coverage` with `workdocs/reports/jest.coverage.config.cjs` to emit coverage, JUnit, and HTML reports under `workdocs/reports`.
+- `prepare-it-tests` – no-op hook called by shared CI workflows before test/coverage runs; override it in repos whose integration tests need backend infrastructure.
 
 #### Repository AI Automation (via Codex)
 
-- `repo:init` – launches the Codex repository initialization workflow for this project.
+- `repo:init` – launches the Codex repository initialization workflow (`./.codex/prompts/repo-setup.md`).
 - `repo:setup` – runs the general setup Codex flow using the prompts in `.codex/prompts`.
 - `repo:doc` – refreshes documentation via the Codex documentation prompts.
 - `repo:tests` – generates or updates tests through the Codex testing flow.
@@ -72,31 +79,18 @@ The repository exposes the following npm scripts:
 
 #### Documentation Assets
 
-- `drawings` – converts every Draw.io file under `workdocs/drawings` into PNG assets and copies them into `workdocs/resources`.
-- `uml` – renders each PlantUML diagram found in `workdocs/uml` to PNG and copies the result to `workdocs/resources`.
-- `docs` – clears the `docs` folder and rebuilds the static documentation site via `build-scripts --docs`.
-- `publish-docs` – publishes the Markdown content under `workdocs/confluence` to Confluence through the official `markdown-confluence` container.
+- `drawings` – converts every Draw.io file under `workdocs/drawings` into PNG assets and copies them into `workdocs/resources` (Docker required).
+- `uml` – renders each PlantUML diagram found in `workdocs/uml` to PNG and copies the result to `workdocs/resources` (Docker required).
+- `docs` – clears the `docs` folder, then runs `build-scripts --docs` to compile the README from `workdocs/` and build the HTML docs.
+- `publish-docs` – publishes the Markdown content under `workdocs/confluence` to Confluence through the official `markdown-confluence` container, resolving `ATLASSIAN_API_TOKEN` via `decaf utils credentials get --name confluence`.
 
 #### Docker
 
-- `docker:login` – authenticates against `ghcr.io` using registry credentials resolved via `decaf utils credentials`.
+- `docker:login` – authenticates against `ghcr.io` using docker credentials resolved via `decaf utils credentials`.
 - `docker:build` – convenience alias that delegates to `docker:build-base`.
-- `docker:build-base` – builds the base container image with BuildKit using the version from `package.json`.
+- `docker:build-base` – builds the base container image with BuildKit using the version from `package.json` and the npm token as a build secret.
 - `docker:publish` – convenience alias that delegates to `docker:publish-base`.
 - `docker:publish-base` – pushes the versioned and `latest` Docker images to the GHCR registry.
-
-### Tests
-
-All automated test scripts live in `package.json`:
-
-- `test` – default entry point; forwards directly to `test:all`.
-- `test:unit` – runs Jest against files in `tests/unit`.
-- `test:integration` – runs Jest against files in `tests/integration`.
-- `test:all` – executes the entire Jest test suite under `tests`.
-- `test:dist` – runs the full suite twice, once against the compiled `lib` output and once against the `dist` bundle (via the `TEST_TARGET` environment variable).
-- `test:circular` – checks the source for circular dependencies using `dpdm`.
-- `prepare-it-tests` – no-op hook called by the shared CI workflows (`npm run prepare-it-tests --if-present`) before any test/coverage run; repositories whose integration tests need backing infrastructure implement it to boot that infra.
-- `coverage` – wipes previous coverage JSON files and runs the full test suite with the coverage-specific Jest config to emit reports and badges.
 
 ## Linting
 
@@ -112,29 +106,27 @@ Please configure your IDE to recognize these files and perform automatic validat
 
 ## Testing
 
-Preconfigured Jest-based testing:
+Preconfigured Jest + `ts-jest` testing (`jest.config.cjs`):
 
 - `npm run test` – alias for `test:all`.
 - `npm run test:unit` – executes unit tests under `tests/unit`.
 - `npm run test:integration` – executes integration tests under `tests/integration`.
-- `npm run test:dist` – re-runs the suite against the compiled `lib` and `dist` outputs.
+- `npm run test:dist` – re-runs the suite against the compiled `lib` and `dist` outputs after a build.
 - `npm run test:circular` – checks for circular dependencies.
-- `npm run coverage` – stores coverage and test reports under `workdocs/reports`.
-- Coverage and test results become part of the exported docs.
+- `npm run coverage` – stores coverage, JUnit, and HTML test reports under `workdocs/reports` using `workdocs/reports/jest.coverage.config.cjs`, which enforces the coverage thresholds.
+- `TEST_TARGET` (`src` default, or `lib`/`dist`) selects which entry point `jest.config.cjs` maps `@workspace` to.
 - Ignores `cli.ts` from coverage since that is an executable file.
-- Uses `jest.config.ts` as the base config.
-- Uses `workdocs/reports/jest.coverage.config.ts` for coverage-specific settings.
-- Defines the coverage threshold in `workdocs/reports/jest.coverage.config.ts`.
+- Test files must match `*.test.ts` / `*.spec.ts` under `tests/`.
 
 ## Documentation
 
-The repository proposes a [way to generate documentation](./Documentation.md) that while still not ideal, produces very consistent results.
+The repository proposes a way to generate documentation that while still not ideal, produces very consistent results.
 
 There are 3 steps in generating the documentation (automated in CI):
 
 - `npm run drawings` - generates png files from each drawing in the `workdocs/drawings` folder and moves them to the `workdocs/resources` folder (requires Docker);
 - `npm run uml` - generates png files from each PlantUML diagram in the `workdocs/uml` folder and moves them to the `workdocs/resources` folder (requires Docker);
-- `npm run docs` - (should be ran after `npm run coverage` to include test results and coverage) this has several stages, defined under the `npx build-docs`):
+- `npm run docs` - (run after `npm run coverage` to include test results and coverage) clears and rebuilds `./docs`:
   - compiles the Readme file via md compile:
     - enables keeping separate files for sections that are then joined into a single file;
     - Allows keeping specific files in the jsdoc tutorial folder so they show up on their own menu;
@@ -142,37 +134,31 @@ There are 3 steps in generating the documentation (automated in CI):
     - uses the better docs template with the category and component plugins
     - uses the mermaid jsdoc plugin to imbue uml diagrams in the docs
     - includes a nav link to the test coverage results;
-  - copies the jsdoc and mds to `/docs`;
-  - copies the `./workdocs/{drawings, uml, assets, resources}` to `./docs`;
+  - copies the compiled jsdoc and markdown to `docs`;
+  - copies the `workdocs/{drawings,uml,assets,resources}` to `docs`.
 
-The produced `docs` folder contains the resulting documentation;
+The produced `docs` folder contains the resulting documentation. Never edit `README.md`, `docs/`, `lib/`, or `dist/` by hand; edit `workdocs/` sources and rerun `npm run docs`.
 
 ## Continuous Integration/Deployment
 
 While the implementation for gitlab and GitHub are not perfectly matched, they are perfectly usable.
 
-The template comes with ci/cd for :
+The template comes with CI/CD callers for:
 
-- gitlab (with caching for performance):
+- GitLab (`.gitlab-ci.yml`, with caching for performance):
   - stages:
-    - dependencies: Installs dependencies (on `package-lock.json` changes, caches node modules);
+    - dependencies: installs dependencies (on `package-lock.json` changes, caches node modules);
     - build: builds the code (on `src/*` changes, caches `lib` and `dist`);
-    - test: tests the code (on `src/*`, `test/*` changes, caches `workdocs/{resources, badges, coverage}`);
-    - deploy:
-      - deploys to package registry on a tag (public|private);
-      - deploys docker image to docker registry (private);
-      - Deploys the documentation to the repository pages;
-- github:
-  - jest-test: standard `install -> build -> test` loop;
-  - jest-coverage: extracts coverage from the tests;
-  - codeql-analysis: Code quality analysis;
-  - snyk-scan: Vulnerability scanning
-  - pages: builds the documentation and deploys to GitHub pages
-  - release-on-tag: issues a release when the tag does not contain `-no-ci` string
-  - publish-on-release: publishes to package registry (following the release) when the tag does not contain the `-no-ci` string
-  - Requires Variables:
-    - CONSECUTIVE_ACTION_TRIGGER: secret to enable actions to trigger other actions;
-    - NPM_TOKEN: npm registry token
+    - test: tests the code (on `src/*`, `test/*` changes, caches `workdocs/{resources,badges,coverage}`);
+    - deploy: deploys to package registry on a tag (public|private), deploys docker image to docker registry (private), deploys documentation to repository pages.
+- GitHub (`.github/workflows/`): most files are thin callers of reusable workflows in `decaf-ts/reusable-actions` pinned at `@master`:
+  - `jest-coverage.yaml` (`CI`) – the single PR check: `npm ci` → `build:prod` → `coverage` → coverage report;
+  - `release-on-merge-pr.yml` – on merged PR: bumps version, commits, pushes the tag;
+  - `release-on-tag.yaml` – on tag push: Trivy + Snyk release gates, then build/test/coverage/docs and the GitHub Release;
+  - `publish-on-release.yaml` – on `release: published`: restores cached artifacts, deploys docs, and runs `npm publish --provenance` with OIDC trusted publishing. Keep this caller filename unchanged (npm trusted publishing validates the calling workflow name);
+  - `codeql-analysis.yml`, `snyk-analysis.yaml`, `trivy-scan.yml`, `docker-publish.yml`, `renovate.yml`, `auto-merge-renovate.yml` – security, Docker, and dependency automation;
+  - `bug-in-progress-workflow.yml`, `bug-pull-request-workflow.yml` – Jira bug lifecycle automation.
+  - Requires Variables/Secrets used by the reusable workflows (`NPM_TOKEN`, `GH_PAT`/`GH_TOKEN`, `CONSECUTIVE_ACTION_TRIGGER`, `SNYK_TOKEN`).
   - CI Pages Setup:
     - Enable Pages via a GitHub action: ![pages-via-action](../assets/gh-pages-by-action.png)
     - Secure Workflows via GitHub action: ![secure-workflows](../assets/gh-allow-workflows.png)
@@ -182,11 +168,11 @@ The template comes with ci/cd for :
 
 This repository automates releases in the following manner:
 
-- run `decaf utils tag-release --tag <version> --message <message>` (arguments are optional):
+- run `npm run release -- <tag> "<message>"` (wraps `tag-release` from `@decaf-ts/utils`; arguments are optional):
   - if arguments are missing, you will be prompted for them;
-- it will run `npm run prepare-pr` to ensure documentation, tests, and coverage are up to date;
-- it will commit all changes if needed;
-- it will create and push the new tag through `npm version`;
+  - it runs `prepare-release` to ensure documentation, tests, coverage, and dist tests are up to date;
+  - it commits all changes if needed and creates and pushes the new tag;
+- `-no-ci` in the message skips CI-triggered publishing and prints a release approval link; otherwise CI handles publishing via `release-on-tag.yaml` + `publish-on-release.yaml`.
 
 If publishing to a private repo's npm registry, make sure you add to your `package.json`:
 
@@ -198,115 +184,56 @@ If publishing to a private repo's npm registry, make sure you add to your `packa
 }
 ```
 
-Where:
-
-- `<SCOPE>` - Is the scope of your package;
-- `<REGISTRY>` - your registry host;
-- `<PROJECT_ID>` - you project ID number (easy to grab via UI in gitlab or by
-  running `$("meta[name=octolytics-dimension-repository_id]").getAttribute('content')` in the repository page in github);
-
 ### Publishing
 
-Unless the `-no-ci` flag is passed in the commit message when running `decaf utils tag-release`, publishing will be handled
-automatically by github/gitlab (triggered by the tag).
+Publishing is handled automatically by GitHub/GitLab when a tag is pushed (see the reusable workflows above). npm publishing runs in `publish-on-release.yaml` with OIDC trusted publishing via the repository's own caller workflow; keep the caller filename `publish-on-release.yaml`.
 
-When the `-no-ci` flag is passed then you can:
+When `-no-ci` was used, you can publish manually with `npm publish` after configuring `npmrc`/`package.json` and resolving any special tokens via `decaf utils credentials`.
 
-- run `npm publish`. This command assumes :
-  - you have previously run the release script and tagged the repository;
-  - you have you publishing properly configured in `npmrc` and `package.json`;
-  - The token for any special access required is resolved via `decaf utils credentials`;
+### AI / Codex
 
-### AI
+This repository is intended to be driven by Codex using prompts under `./.codex/prompts` (referenced by the `repo:*` npm scripts: `repo-setup.md`, `doc.md`, `bulk-docs.md`, `bulk-tests.md`, `update-readme.md`).
 
-#### codex
-This repository comes prebuilt with codex support. It will use the prompts and configurations in the `.codex` folder to provide AI assistance.
-To sync its prompts, run the `npm run sync-codex` command.
-Prompts under `./.codex/prompts` are:
-- `update-readme.md` - will update the readme file with a summary, detailed description, and examples of use for all identified elements in the code and tests;
-- `bulk-tests.md` - will create tests until a certain coverage is reached;
-- `repo-setup.md` - will ensure the repository is properly setup with correct badges, scripts, and documentation;
-- `update-dependencies.md` - will update all dependencies to their latest versions, taking care of any breaking changes;
-- `doc.md` - will setup a documentation role;
-- `file.md` - will document the file;
-- `bulk-docs.md` - will document all files in the `src` folder;
-
-`AGENTS.md` can also be found in the `.codex` folder, describing how to use agents with this repository.
+> **Known issue:** this template checkout does not currently include a `.codex/` directory (or a `sync-codex` npm script); the `repo:*` scripts will fail until `.codex/prompts` is restored/added. Templated prompt source material exists under `workdocs/prompts/` and `workdocs/ai/` in the umbrella repo. Tracked for CTO.
 
 ### Repository Structure
 
 ```
 repository-root
+│   .dockerignore / .gitignore / .npmignore        <-- ignore rules
+│   .gitlab-ci.yml                                 <-- GitLab CI
+│   .npmrc                                         <-- registry configuration
+│   .prettierrc                                    <-- formatting style
+│   .snyk                                          <-- Snyk config
+│   .token / .npmtoken / .confluence-token         <-- credential files, gitignored
+│   AGENTS.md                                      <-- exhaustive script/agent guide
+│   Dockerfile                                     <-- container build
+│   eslint.config.js                               <-- lint configuration
+│   jest.config.cjs                                <-- Jest configuration (TEST_TARGET aware)
+│   jsr.json                                       <-- JSR publish config
+│   package.json / package-lock.json
+│   README.md                                      <-- generated from workdocs/ (via npm run docs)
+│   tsconfig.json                                  <-- TypeScript config
 │
-│   .confluence-token               <-- stores confluence access token
-│   .dockerignore                   <-- Defines files by docker in the build image
-│   .dockeruser                     <-- stores docker registry user
-│   .dockertoken                    <-- stores docker registry access token
-│   .gitignore                      <-- Defines files ignored to git
-│   .gitlab-ci.yml                  <-- CI behaviour for gitlab
-│   .npmignore                      <-- Defines files ignored by npm
-│   .nmprc                          <-- Defines the Npm registry for this package
-│   .nmptoken                       <-- Defines access token for the Npm registry for this package
-│   .prettierrc                     <-- style definitions for the project
-│   .snyk                           <-- vulnerability scan (via snyk) config
-│   .token                          <-- token for dependencies in private registries
-│   .eslint.config.js               <-- linting for the project
-│   jest.config.ts                  <-- Tests Configuration file
-│   LICENCE.md                      <-- Licence disclamer
-│   package.json
-│   package-lock.json
-│   README.md                       <-- Readme File dynamically compiled from 'workdocs' via the 'docs' npm script
-│   tsconfig.json                   <-- Typescript config file.
-│
-└───.codex
-│   │   ...                         <-- codex prompts and configs
-│
-└───.github
-│   │   ...                         <-- github workflows and templates
-│
-└───.idea
-│   │   ...                         <-- IDE run scripts for Jetbrains IDEs
-│
-│└───.vscode
-│   │   ...                         <-- IDE run scripts and configs for VSCode(ium)
-│
-└───bin
-│   │───tag_release.sh             <-- Script to help with releases
-│   └───sync-codex.sh              <-- Script to update codex prompts from reporitory ones
-└───dist
-│   │   ...                         <-- Dinamically generated folder containing the bundles for distribution
-│
-└───docs
-│   │   ...                         <-- Dinamically generated folder, containing the compiled documentation for this repository. generated via the 'docs' npm script
-│
-└───lib
-│   |   ...                         <-- Dinamically generated folder containing the compiled code
-│
-└───src
-│   │   ...                         <-- Source code for this repository
-│
-└───tests
-│   │───bundling                    <-- Tests the result of the produced bundle
-│   │───unit                        <-- Unit tests
-│   └───integration                 <-- Integration tests
-│
-└───workdocs                        <-- Folder with all pre-compiled documentation
-    │───assets                      <-- Documentation asset folder
-    │───confluence                  <-- folder containing specific documentation to be synced with a confluence page
-    │───drawings                    <-- Drawio drawings that are converted to the resources folder dynamically
-    │───reports                     <-- Folder storing generated content (compiled uml, drawio, test reports, etc)
-    │   └───coverage                <-- Auto generated coverage results (report ready html)
-    │   └───data                    <-- folder used as temp while genrating reports wiht attachements
-    │   └───html                    <-- test results (jest-html-reporters) complete test report with attachements
-    │   └───junit                   <-- test results (junit xml)
-    │   └───jest.coverage.config.ts <-- jest config collecting coverage and exporting test results (extends base config)
-    │───resources                   <-- Folder storing generated content (compiled uml, drawio, etc)
-    │───tutorials                   <-- Tutorial folder (will show up on tutorial section in generated documentation)
-    │───uml                         <-- folder containing puml files to be compiled along with the documentation
-    │   ...                         <-- Categorized *.md files that are merged to generate the final readme (via md compile)
-    │   jsdocs.json                 <-- jsdoc Documentation generation configuration file
-    │   Readme.md                   <-- Entry point to the README.md (will import other referenced md files)
-    │   readme-md.json              <-- md Documentation generation configuration file for the README.md file
+├── .github/                                       <-- reusable workflow callers and templates
+├── .idea/ .vscode/                                <-- IDE run configs
+├── dist/  docs/  lib/                             <-- generated outputs, never hand-edited
+├── src/                                           <-- source (public exports in src/index.ts)
+├── tests/{unit,integration,...}                   <-- Jest tests (*.test.ts / *.spec.ts)
+└── workdocs/                                      <-- documentation source of truth
+    ├── assets/                                    <-- doc images/assets
+    ├── confluence/                                <-- content synced to Confluence
+    ├── drawings/                                  <-- .drawio sources (rendered to resources/)
+    ├── licenses/                                  <-- license templates
+    ├── prompts/                                   <-- AI prompt source material
+    ├── reports/                                   <-- generated coverage/test output
+    │   ├── jest.coverage.config.cjs               <-- coverage thresholds config
+    │   └── data/ html/ junit/ images/             <-- generated report folders
+    ├── resources/                                 <-- generated images
+    ├── tutorials/                                 <-- tutorial pages (For Developers.md lives here)
+    ├── uml/                                       <-- .puml diagram sources
+    ├── Readme.md / readme-md.json / jsdocs.json   <-- README/docs generation config
+    └── 1-Header.md, 4-Description.md, 5-HowToUse.md, ... <-- included README sections
 ```
 
 ## IDE Integrations
@@ -343,7 +270,6 @@ Common commands for builds, tests, and documentation generation are available in
  - Jest integration:
    - `tests/Unit Tests` - Runs all unit tests (analog to `test:unit`)
    - `tests/Integration Tests` - Runs all integration tests (analog to `test:integration`)
-   - `tests/Bundling Tests` - Runs the dist checks for compiled artifacts (analog to `test:dist`)
    - `All Tests` - Runs all tests (analog to `test:all`)
 
  - Node integration:
@@ -354,11 +280,12 @@ Common commands for builds, tests, and documentation generation are available in
    - `repo/lint-fix` - tries to fix linting issues (analog to `lint-fix`)
    - `repo/drawings` - compiles draw.io files to png (one per page) (analog to `drawings`)
    - `repo/flash-forward` - updates all dependencies to latest versions (analog to `flash-forward`)
-  - `repo/update-scripts` - runs cli to update repo's configs (CI, Doc boilerplate, Linting, Style, etc) via its template repository (analog to `update-scripts`)
+  - `repo/update-scripts` - runs cli to update repo's configs (CI, Doc boilerplate, Linting, Style, etc.) via its template repository (analog to `update-scripts`)
    - `build:prod` - `build`s code in production mode (minify, uglify, doc extraction, and no source-map for bundled production)
    - `build` - `build`s code in development mode
 
 ## Considerations
 
-- Setup for node 22, but will work at least with 16;
-- Requires docker to build documentation (drawings and PlantUML)
+- Setup for Node.js `>=20` and npm `>=10` (see `package.json` `engines`);
+- Requires Docker to build documentation drawings and PlantUML diagrams;
+- Generated `README.md` is built from `workdocs/` — edit the `workdocs/` sources, never the generated output.

@@ -1,5 +1,4 @@
-import type { WorkspaceModule } from "../workspace-target";
-import { loadWorkspaceModule } from "../workspace-target";
+import * as workspaceModule from "@workspace";
 import { mkdirSync } from "fs";
 
 interface AddAttachParams {
@@ -27,8 +26,6 @@ export async function awaitTimeout(ms: number): Promise<void> {
 
 let addMsgFunction: (arg: AddMsgParams) => Promise<void>;
 let addAttachFunction: (arg: AddAttachParams) => Promise<void>;
-
-let workspaceModule: WorkspaceModule;
 
 async function importHelpers(): Promise<void> {
   // if (!process.env[JestReportersTempPathEnvKey])
@@ -96,10 +93,6 @@ async function addReportAttachment(
 }
 
 describe("Type Script Workspace test", function () {
-  beforeAll(async () => {
-    workspaceModule = await loadWorkspaceModule();
-  });
-
   it("runs functions", function () {
     const { complexFunction } = workspaceModule;
     expect(complexFunction()).toBe("Hello Worlddefault");
