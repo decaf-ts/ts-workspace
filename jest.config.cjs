@@ -24,7 +24,7 @@ const config = {
   testRegex: "/tests/.*\\.(test|spec)\\.(ts|tsx)$",
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "cjs", "json", "node"],
   moduleNameMapper: {
-    "./src/*": moduleTargets[testTarget],
+    "^@workspace$": moduleTargets[testTarget],
   },
   collectCoverage: false,
   coverageDirectory: "./workdocs/reports/coverage",
