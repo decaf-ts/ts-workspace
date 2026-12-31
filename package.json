@@ -97,13 +97,13 @@
   },
   "overrides": {
     "open": "^11.0.0",
-    "glob": "^14.0.7",
+    "glob": "^15.0.0",
     "minimatch": "^11.0.10",
     "eslint": {
       "minimatch": "^11.0.10"
     },
     "dpdm": {
-      "glob": "^14.0.7",
+      "glob": "^15.0.0",
       "minimatch": "^11.0.10"
     },
     "typescript-eslint": {
